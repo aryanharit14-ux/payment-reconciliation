@@ -1,25 +1,46 @@
 # Marketplace Payment Reconciliation
 
-Compare a marketplace’s expected payments, refunds, and fees with a provider settlement file. All fixture data is synthetic. Amounts are integer paise.
+Compare a marketplace's expected payments, refunds, and fees with a provider's settlement CSV. Follow each discrepancy from the payout total to a transaction. The local demo uses synthetic INR amounts in integer paise.
 
-## Start locally
+## Run the demo
 
-With Docker Compose running, execute:
+Requirements: Git, GNU Make, and Docker with Compose v2 or later. Start Docker, then run:
 
-    docker compose up --build
+    git clone https://github.com/aryanharit14-ux/payment-reconciliation.git
+    cd payment-reconciliation
+    make demo
 
-Open http://localhost:8000/docs to try the health endpoint. PostgreSQL data persists in a named volume. Run `docker compose down` to stop the services.
+The command starts PostgreSQL and FastAPI, applies migrations, loads the sample batch and calls the live API. Open [interactive API documentation](http://localhost:8000/docs). Run `make stop` to stop the demo and retain its PostgreSQL volume.
 
-## First milestone
+## Investigate a short payout
 
-Compare the two CSV files in `fixtures/` by batch ID and transaction reference. A refund has its own reference and a negative amount. Calculate net as amount minus fee. For batch_001 the expected payout is ₹2,710 and the provider reports ₹2,680. Trace the ₹30 shortfall to transaction P-102. The hand-calculated answer is in `fixtures/expected_results.json`.
+| Batch | Expected | Reported | Difference |
+|---|---:|---:|---:|
+| batch_001 | ₹2,710 | ₹2,680 | −₹30 |
 
-## Build order
+Read the run ID printed by `make demo`. Open `GET /runs/{run_id}/exceptions` in the API docs. The result identifies booking **B-102**, payment **P-102**, expected fee **4000 paise**, and reported fee **7000 paise**. Its separate ₹500 refund matches correctly.
 
-1. Define the PostgreSQL schema and first Alembic migration.
-2. Implement transaction matching in `app/sql/reconcile_batch.sql`.
-3. Add atomic settlement imports and duplicate-safe payment event ingestion.
-4. Expose reconciliation results and test duplicate deliveries, missing rows, and recovery after a failed import.
-5. Add a local reporting dashboard and schedule daily reconciliation in `dags/`.
+## API
 
-The health endpoint and demo fixtures are provided. The reconciliation modules, SQL, tests, and DAG are starter files.
+| Method and path | Input or result |
+|---|---|
+| POST /events | JSON payment or refund event; replay returns duplicate, conflicting reuse of an event ID returns 409. |
+| POST /settlements/import | Raw UTF-8 CSV with Content-Type text/csv; each file contains one batch. Malformed files roll back. |
+| POST /batches/{batch_id}/reconcile | Creates an immutable run from the currently available sources. |
+| GET /runs/{run_id} | Returns totals, number of transactions and exception count. |
+| GET /runs/{run_id}/exceptions | Lists discrepancies and the expected and reported amounts, fees, and booking references. |
+
+For example:
+
+    curl -H 'Content-Type: text/csv' --data-binary @fixtures/settlement_batch_001.csv http://localhost:8000/settlements/import
+    curl -X POST http://localhost:8000/batches/batch_001/reconcile
+
+## Matching and recovery
+
+The SQL comparison joins both sources on batch and transaction reference. Missing rows are visible in either direction. Amount, booking and fee differences are checked independently of the net. A positive difference means the provider reports more than expected. Repeating a reconciliation creates another audit snapshot; it does not duplicate source transactions.
+
+A corrected file can be imported after a failed transaction. Replacing an already accepted batch with different contents returns a conflict. Payment events are an audit feed; the independent marketplace records and provider settlement lines determine the financial result.
+
+## Verify
+
+Run `make test` to execute the acceptance suite against a separate PostgreSQL Compose project. GitHub Actions runs the tests and the live demo on pushes and pull requests. All services run locally with synthetic data; the API binds to loopback and is intended for local use.

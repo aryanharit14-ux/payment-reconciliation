@@ -1,0 +1,19 @@
+name: PostgreSQL acceptance tests
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run PostgreSQL tests
+        run: make test
+      - name: Run the HTTP demo
+        run: make demo
+      - name: Stop containers
+        if: always()
+        run: |
+          docker compose down
+          docker compose -p payrec_tests down
