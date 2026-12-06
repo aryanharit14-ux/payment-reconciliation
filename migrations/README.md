@@ -1,1 +1,1 @@
-Initialize Alembic in this directory when implementing the first database schema.
+Run `alembic upgrade head` from the repository root with DATABASE_URL configured. Revisions run transactionally on PostgreSQL.
