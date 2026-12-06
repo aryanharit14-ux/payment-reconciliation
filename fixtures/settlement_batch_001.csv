@@ -1,0 +1,5 @@
+batch_id,booking_id,transaction_ref,amount_paise,fee_paise
+batch_001,B-101,P-101,100000,2000
+batch_001,B-102,P-102,200000,7000
+batch_001,B-102,R-102,-50000,0
+batch_001,B-103,P-103,30000,3000

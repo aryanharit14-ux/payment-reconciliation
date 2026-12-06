@@ -1,0 +1,4 @@
+{"event_id": "evt_P-101", "transaction_ref": "P-101", "booking_id": "B-101", "amount_paise": 100000, "event_type": "payment"}
+{"event_id": "evt_P-102", "transaction_ref": "P-102", "booking_id": "B-102", "amount_paise": 200000, "event_type": "payment"}
+{"event_id": "evt_R-102", "transaction_ref": "R-102", "booking_id": "B-102", "amount_paise": -50000, "event_type": "refund"}
+{"event_id": "evt_P-103", "transaction_ref": "P-103", "booking_id": "B-103", "amount_paise": 30000, "event_type": "payment"}
