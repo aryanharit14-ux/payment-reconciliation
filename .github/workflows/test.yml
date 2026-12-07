@@ -8,6 +8,8 @@ jobs:
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
+      - name: Test browser reconciliation
+        run: node --test tests/web.test.mjs
       - name: Run PostgreSQL tests
         run: make test
       - name: Run the HTTP demo

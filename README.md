@@ -70,3 +70,9 @@ Open the localhost dashboard URL printed by the first command and sign in with t
 **Latest payout by batch** shows each batch’s latest expected payout, reported payout, difference (all in rupees), and exception count. **Transactions requiring investigation** identifies the booking, transaction, reason, fees, and difference. For batch_001, look for B-102 / P-102, with ₹40 expected fees, ₹70 reported fees and −₹30 difference. Each batch contributes its latest run only, even after a backfill or replay.
 
 Setup reruns both saved questions and checks their actual output against the FastAPI summary and exceptions for the demo batch. To stop the local dashboard stack, run `make dashboard-stop`. The database and dashboard metadata persist in Docker volumes.
+
+## Browser reconciliation workspace
+
+Settlement Desk compares a marketplace CSV and a provider settlement CSV in the visitor's browser. Open the included sample to investigate a ₹30 fee difference, or select two files to review your own payouts. Each transaction expands to show its expected and reported booking, amount, fee and net. Amounts are in INR. The public interface works independently of the warehouse and never uploads the selected files.
+
+Run `python3 -m http.server 8080 --directory web` and visit http://localhost:8080. Run `node --test tests/web.test.mjs` to check the comparison and its sample inputs. For Vercel, import this repository with root directory `web`, framework preset Other and no build command.
