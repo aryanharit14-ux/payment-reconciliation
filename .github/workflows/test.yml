@@ -12,8 +12,10 @@ jobs:
         run: make test
       - name: Run the HTTP demo
         run: make demo
+      - name: Verify the Metabase dashboard against the API
+        run: make dashboard
       - name: Stop containers
         if: always()
         run: |
-          docker compose down
+          make dashboard-stop
           docker compose -p payrec_tests down

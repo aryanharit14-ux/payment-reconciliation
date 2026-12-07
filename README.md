@@ -57,3 +57,16 @@ Use the local scheduler extension with Compose. These commands prepare 30 synthe
     docker compose exec -T api python -m scripts.verify_backfill 2026-01-01 30 1
 
 For an intentional replay of this demo range, repeat the backfill with `--reset-dagruns --yes`, then change the final verification argument to 2. Airflow resets its own task history for that date range; reconciliation snapshots remain available. Missing daily input fails the task and appears in the scheduler logs. The scheduler uses local SQLite metadata and sequential execution for this single-machine demo.
+
+## Payout dashboard
+
+From a fresh checkout with Docker running, use:
+
+    make dashboard
+    make dashboard-login
+
+Open the localhost dashboard URL printed by the first command and sign in with the local reviewer credentials printed by the second. The setup creates a local Metabase instance, one read-only database connection and two saved questions. Credentials are generated on the first setup and kept in a Docker volume. No hosted account or payment credentials are required.
+
+**Latest payout by batch** shows each batch’s latest expected payout, reported payout, difference (all in rupees), and exception count. **Transactions requiring investigation** identifies the booking, transaction, reason, fees, and difference. For batch_001, look for B-102 / P-102, with ₹40 expected fees, ₹70 reported fees and −₹30 difference. Each batch contributes its latest run only, even after a backfill or replay.
+
+Setup reruns both saved questions and checks their actual output against the FastAPI summary and exceptions for the demo batch. To stop the local dashboard stack, run `make dashboard-stop`. The database and dashboard metadata persist in Docker volumes.

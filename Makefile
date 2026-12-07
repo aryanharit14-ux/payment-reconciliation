@@ -11,3 +11,14 @@ test:
 
 stop:
 	$(COMPOSE) down
+
+DASHBOARD_COMPOSE = docker compose -f compose.yaml -f compose.dashboard.yaml
+.PHONY: dashboard dashboard-login dashboard-stop
+dashboard: demo
+	$(DASHBOARD_COMPOSE) run --build --rm dashboard-setup
+
+dashboard-login:
+	$(DASHBOARD_COMPOSE) run --rm --no-deps dashboard-setup python -m scripts.dashboard --login
+
+dashboard-stop:
+	$(DASHBOARD_COMPOSE) down
