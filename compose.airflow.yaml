@@ -1,0 +1,22 @@
+services:
+  api:
+    volumes:
+      - inbox:/data/inbox
+  airflow:
+    image: apache/airflow:2.11.0
+    environment:
+      AIRFLOW__CORE__LOAD_EXAMPLES: 'false'
+      AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: 'false'
+      AIRFLOW__CORE__EXECUTOR: SequentialExecutor
+      AIRFLOW__CORE__FERNET_KEY: ''
+      AIRFLOW__SCHEDULER__DAG_DIR_LIST_INTERVAL: '5'
+    command: ["bash", "-ec", "airflow db migrate && exec airflow scheduler"]
+    volumes:
+      - ./dags:/opt/airflow/dags:ro
+      - airflow_home:/opt/airflow
+      - inbox:/data/inbox:ro
+    depends_on:
+      - api
+volumes:
+  inbox:
+  airflow_home:

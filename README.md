@@ -44,3 +44,16 @@ A corrected file can be imported after a failed transaction. Replacing an alread
 ## Verify
 
 Run `make test` to execute the acceptance suite against a separate PostgreSQL Compose project. GitHub Actions runs the tests and the live demo on pushes and pull requests. All services run locally with synthetic data; the API binds to loopback and is intended for local use.
+
+## Daily scheduling and historical backfill
+
+Use the local scheduler extension with Compose. These commands prepare 30 synthetic daily settlement files. Each date has its own independent four-row marketplace batch. The DAG reads the settlement for the scheduled UTC date, imports it, and calls the same reconciliation endpoint as the demo.
+
+    export COMPOSE_FILE=compose.yaml:compose.airflow.yaml
+    make demo
+    docker compose exec -T api python -m simulator.generate --start 2026-01-01 --days 30
+    docker compose up -d airflow
+    docker compose exec -T airflow airflow dags backfill daily_reconciliation -s 2026-01-01 -e 2026-01-30
+    docker compose exec -T api python -m scripts.verify_backfill 2026-01-01 30 1
+
+For an intentional replay of this demo range, repeat the backfill with `--reset-dagruns --yes`, then change the final verification argument to 2. Airflow resets its own task history for that date range; reconciliation snapshots remain available. Missing daily input fails the task and appears in the scheduler logs. The scheduler uses local SQLite metadata and sequential execution for this single-machine demo.
