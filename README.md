@@ -73,6 +73,6 @@ Setup reruns both saved questions and checks their actual output against the Fas
 
 ## Browser reconciliation workspace
 
-Settlement Desk compares a marketplace CSV and a provider settlement CSV in the visitor's browser. Open the included sample to investigate a ₹30 fee difference, or select two files to review your own payouts. Each transaction expands to show its expected and reported booking, amount, fee and net. Amounts are in INR. The public interface works independently of the warehouse and never uploads the selected files.
+Settlement Desk compares a marketplace CSV and a provider settlement CSV in the visitor's browser. Open the included sample to review 100 transactions with six discrepancies and a ₹217.50 payout shortfall, or select two files to review your own payouts. Each transaction expands to show its expected and reported booking, amount, fee and net. Amounts are in INR. The public interface works independently of the warehouse and never uploads the selected files.
 
 Run `python3 -m http.server 8080 --directory web` and visit http://localhost:8080. Run `node --test tests/web.test.mjs` to check the comparison and its sample inputs. For Vercel, import this repository with root directory `web`, framework preset Other and no build command.
