@@ -75,7 +75,13 @@ Setup reruns both saved questions and checks their actual output against the Fas
 
 Settlement Desk compares a marketplace CSV and a provider settlement CSV in the visitor's browser. Open the included sample to review 100 transactions with six discrepancies and a ₹217.50 payout shortfall, or select two files to review your own payouts. Each transaction expands to show its expected and reported booking, amount, fee and net. Amounts are in INR. The public interface works independently of the warehouse and never uploads the selected files.
 
-Run `python3 -m http.server 8080 --directory web` and visit http://localhost:8080. Run `node --test tests/web.test.mjs` to check the comparison and its sample inputs. For Vercel, import this repository with root directory `web`, framework preset Other and no build command.
+Sign in with Google to open the workspace. First-time users can use the same Google button. Select a case type in Transaction review to show fee mismatches, missing settlements, amount mismatches, or clean (matched) transactions. Totals always cover the whole batch.
+
+Deploy the Vercel project with root directory `web` and framework preset Other. The checked-in build copies public assets to `dist`; the server verifies a signed one-hour session before serving the workspace or either sample CSV. Uploaded files are compared in the browser.
+
+Create a Google OAuth **Web application** client. Set `SITE_ORIGIN` to the exact HTTPS deployment origin, and register `<SITE_ORIGIN>/api/desk?action=callback` as an authorized redirect URI in Google Cloud. Set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `SESSION_SECRET` in Vercel, then redeploy. Generate the session secret with `openssl rand -hex 32`. A Google consent screen in Testing mode requires listing test users. Configure each preview domain separately.
+
+From the repository root run `node --test tests/web.test.mjs tests/web-auth.test.mjs`. For a local OAuth walkthrough use Vercel Dev from the web directory with a registered localhost origin and callback.
 
 ## Payment investigation environment
 

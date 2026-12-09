@@ -14,7 +14,7 @@ function clear() {
   el('report').hidden = true;
   el('status').textContent = '';
   el('rows').replaceChildren();
-  el('all').checked = false;
+  el('kind').value = '';
 }
 function transaction({e,a,difference,reason}) {
   const record = e ?? a;
@@ -42,10 +42,12 @@ function transaction({e,a,difference,reason}) {
 function renderRows() {
   const exceptions = result.rows.filter(row => row.reason !== 'Matched');
   el('counts').textContent = exceptions.length + ' discrepancies across ' + result.rows.length + ' transactions.';
-  const visible = el('all').checked ? result.rows : exceptions;
+  const kind = el('kind').value;
+  const visible = kind === '*' ? result.rows : kind ? result.rows.filter(row => row.reason === kind) : exceptions;
+  el('counts').textContent += ' Showing ' + visible.length + ' transactions.';
   const list = el('rows');
   list.replaceChildren();
-  if (!visible.length) list.append(node('p','All transactions matched.'));
+  if (!visible.length) list.append(node('p',kind ? 'No transactions match this filter.' : 'All transactions matched.'));
   let offset = 0;
   const more = node('button','Show more transactions');
   function page() {
@@ -63,12 +65,13 @@ async function start(sample) {
   const files = [el('expected'),el('actual')];
   try {
     if (sample) files.forEach(input => { input.value = ''; });
-    const names = ['marketplace_records.csv','settlement_batch_001.csv'];
+    const names = ['marketplace','provider'];
     const records = await Promise.all(files.map(async (input,i) => {
       const file = input.files[0];
       let contents;
       if (sample) {
-        const response = await fetch('./examples/' + names[i]);
+        const response = await fetch('/api/desk?action=' + names[i]);
+        if (response.status === 401) { location.replace('/'); throw Error('Please sign in again.'); }
         if (!response.ok) throw Error('Could not load the sample.');
         contents = await response.text();
       } else {
@@ -90,7 +93,7 @@ async function start(sample) {
   }
 }
 for (const id of ['expected','actual']) el(id).onchange = clear;
-el('all').onchange = renderRows;
+el('kind').onchange = renderRows;
 el('run').onclick = () => start(false);
 el('sample').onclick = () => start(true);
 start(true);
