@@ -1,22 +1,22 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {fileURLToPath} from 'node:url';
+
 import desk from '../web/api/desk.mjs';
 
 test('Google callback, protected workspace, case options and sign-out', async t => {
-  process.chdir(fileURLToPath(new URL('../web/', import.meta.url)));
+
   const origin = 'https://desk.example';
   Object.assign(process.env,{SITE_ORIGIN:origin,GOOGLE_CLIENT_ID:'client',GOOGLE_CLIENT_SECRET:'secret',SESSION_SECRET:'s'.repeat(32)});
   async function request(action, cookie='', method='GET') {
     const res = {code:200,headers:{},setHeader(k,v){this.headers[k]=v;},
       status(code){this.code=code;return this;},send(body){this.body=body;},
-      end(){},redirect(code,path){this.code=code;this.location=path;}};
+      end(body){this.body=body;},redirect(code,path){this.code=code;this.location=path;}};
     await desk({method,url:'/api/desk?action='+action,headers:{cookie,origin}},res);
     return res;
   }
-  assert.equal((await request('workspace')).location,'/');
+  assert.equal((await request('workspace')).location,'/signin.html');
   assert.equal((await request('provider')).code,401);
-  assert.equal((await request('workspace','__Host-session=fake.token')).location,'/');
+  assert.equal((await request('workspace','__Host-session=fake.token')).location,'/signin.html');
   assert.equal((await request('callback&state=bad&code=test')).code,400);
   const login=await request('login');
   const state=new URL(login.location).searchParams.get('state');

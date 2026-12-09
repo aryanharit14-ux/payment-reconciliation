@@ -1,6 +1,5 @@
 import {randomBytes,createHmac,timingSafeEqual} from 'node:crypto';
-import {readFile} from 'node:fs/promises';
-import {join} from 'node:path';
+import bundled from '../private/bundled.mjs';
 
 const assets = {workspace:['private/workspace.html','text/html; charset=utf-8'],
   marketplace:['examples/marketplace_records.csv','text/csv'],
@@ -69,9 +68,9 @@ export default async function handler(req,res) {
   }
   if (!Object.hasOwn(assets,action)) return res.status(404).end();
   if (!authenticated(cookies['__Host-session'],secret))
-    return action === 'workspace' ? redirect('/') : res.status(401).end();
+    return action === 'workspace' ? redirect('/signin.html') : res.status(401).end();
   const [file,type] = assets[action];
   res.setHeader('Content-Type',type);
   if (type === 'text/csv') res.setHeader('Content-Disposition','attachment; filename="'+file.split('/').pop()+'"');
-  return res.send(await readFile(join(process.cwd(),file)));
+  return res.end(bundled[file]);
 }
