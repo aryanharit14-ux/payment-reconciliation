@@ -27,3 +27,10 @@ dashboard-stop:
 investigation-api:
 	$(COMPOSE) run --build --rm api alembic upgrade head
 	$(COMPOSE) run --rm -p 127.0.0.1:8001:8001 api uvicorn app.episode_api:app --host 0.0.0.0 --port 8001
+
+.PHONY: investigation-demo benchmark
+investigation-demo:
+	python3 -m simulator.investigation
+
+benchmark:
+	python3 -m simulator.benchmark

@@ -76,3 +76,22 @@ Setup reruns both saved questions and checks their actual output against the Fas
 Settlement Desk compares a marketplace CSV and a provider settlement CSV in the visitor's browser. Open the included sample to review 100 transactions with six discrepancies and a ₹217.50 payout shortfall, or select two files to review your own payouts. Each transaction expands to show its expected and reported booking, amount, fee and net. Amounts are in INR. The public interface works independently of the warehouse and never uploads the selected files.
 
 Run `python3 -m http.server 8080 --directory web` and visit http://localhost:8080. Run `node --test tests/web.test.mjs` to check the comparison and its sample inputs. For Vercel, import this repository with root directory `web`, framework preset Other and no build command.
+
+## Payment investigation environment
+
+Run `make investigation-demo` to follow the ₹30 short-payout investigation from raw records to the final diagnosis. Each episode allows up to 20 actions. Agents list references, inspect expected and reported records, and submit a transaction reference, cause and signed difference in paise. A completely correct submission earns one point. Submitting a wrong diagnosis or running out of steps earns zero.
+
+Run `make investigation-api` with Docker and open http://127.0.0.1:8001/docs. Create an episode with `POST /episodes`, then post an action and its zero-based index to `/episodes/{episode_id}/steps`. The first request body is `{"index":0,"action":{"type":"list"}}`. Retry the same index and action to receive its original result. PostgreSQL stores the trace, available at `GET /episodes/{episode_id}/trace`. The random episode ID grants access to its evidence and actions. Use this service on localhost.
+
+### Benchmark and replay
+
+Run `make benchmark` with Python 3.11 or later. The rules baseline and a local tabular reinforcement-learning agent investigate the same 20 held-out cases, five each for incorrect fees, missing settlements, incorrect amounts and clean settlements. The learned policy trains on 6,000 separate episode seeds. It observes field comparisons and whether it has inspected the last record, then learns from the terminal reward whether to continue or submit a particular cause. Both agents use integer arithmetic to compute the payout difference.
+
+The report breaks out exact success, correct transaction and cause counts, mean absolute amount error and average steps. Clean cases require a null transaction, a matched diagnosis and a zero difference. These cases exercise at most one fault per batch, with the same generator used for training and evaluation.
+
+Save a report and replay one held-out episode with:
+
+    python3 -m simulator.benchmark --report /tmp/payment-investigations.json
+    python3 -m simulator.benchmark --report /tmp/payment-investigations.json --replay 10000 --agent learned
+
+Replay regenerates the case and checks every recorded observation, reward and termination flag. Run `make test` for the PostgreSQL and API integration tests and `python3 -m unittest discover -s simulator/tests` for the local environment and benchmark tests.
