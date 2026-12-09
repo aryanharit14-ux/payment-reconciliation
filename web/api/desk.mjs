@@ -32,7 +32,12 @@ export default async function handler(req,res) {
   const redirect = path => res.redirect(303,path);
   const callback = new URL('/api/desk?action=callback',origin).href;
   if (action === 'logout' && req.method === 'POST') {
-    if (req.headers.origin !== new URL(origin).origin) return res.status(403).end();
+    const requestOrigin = req.headers.origin;
+    // Some browser form submissions omit the origin or serialize it as "null".
+    const sameOrigin = requestOrigin && requestOrigin !== 'null'
+      ? requestOrigin === new URL(origin).origin
+      : req.headers['sec-fetch-site'] === 'same-origin';
+    if (!sameOrigin) return res.status(403).end();
     res.setHeader('Set-Cookie',cookie('session','',0));
     return redirect('/');
   }

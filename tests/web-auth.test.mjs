@@ -7,11 +7,11 @@ test('Google callback, protected workspace, case options and sign-out', async t 
 
   const origin = 'https://desk.example';
   Object.assign(process.env,{SITE_ORIGIN:origin,GOOGLE_CLIENT_ID:'client',GOOGLE_CLIENT_SECRET:'secret',SESSION_SECRET:'s'.repeat(32)});
-  async function request(action, cookie='', method='GET') {
+  async function request(action, cookie='', method='GET', headers={origin}) {
     const res = {code:200,headers:{},setHeader(k,v){this.headers[k]=v;},
       status(code){this.code=code;return this;},send(body){this.body=body;},
       end(body){this.body=body;},redirect(code,path){this.code=code;this.location=path;}};
-    await desk({method,url:'/api/desk?action='+action,headers:{cookie,origin}},res);
+    await desk({method,url:'/api/desk?action='+action,headers:{cookie,...headers}},res);
     return res;
   }
   assert.equal((await request('workspace')).location,'/signin.html');
@@ -32,5 +32,11 @@ test('Google callback, protected workspace, case options and sign-out', async t 
   for(const kind of ['Fee mismatch','Amount mismatch','Missing settlement','Clean settlement'])
     assert.ok(workspace.body.toString().includes(kind));
   assert.equal((await request('marketplace',session)).code,200);
-  assert.match((await request('logout',session,'POST')).headers['Set-Cookie'],/Max-Age=0/);
+  for (const headers of [{origin}, {origin:'null','sec-fetch-site':'same-origin'}]) {
+    const logout = await request('logout',session,'POST',headers);
+    assert.equal(logout.code,303);
+    assert.equal(logout.location,'/');
+    assert.match(logout.headers['Set-Cookie'],/Max-Age=0/);
+  }
+  assert.equal((await request('logout',session,'POST',{origin:'null','sec-fetch-site':'cross-site'})).code,403);
 });
